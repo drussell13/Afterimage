@@ -2,11 +2,12 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <vector>
 
-class DelayAudioProcessor : public juce::AudioProcessor
+class AfterimageAudioProcessor : public juce::AudioProcessor
 {
 public:
-    DelayAudioProcessor();
+    AfterimageAudioProcessor();
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -38,10 +39,16 @@ public:
     static constexpr auto driftId = "drift";
     static constexpr auto spaceId = "space";
     static constexpr auto bloomId = "bloom";
-    static constexpr auto holdId = "hold";
-    static constexpr std::array controlIds { delayId, feedbackId, mixId, toneId, driftId, spaceId, bloomId };
+    static constexpr auto doublerId = "doubler";
+    static constexpr std::array controlIds { delayId, feedbackId, mixId, toneId, driftId, spaceId, bloomId, doublerId };
 
-    juce::StringArray getFactoryPresetNames() const;
+    struct FactoryPresetInfo
+    {
+        const char* name;
+        const char* folder;
+    };
+
+    static std::vector<FactoryPresetInfo> getFactoryPresets();
     void applyFactoryPreset (int index);
     int findMatchingFactoryPreset() const;
 
@@ -57,7 +64,6 @@ private:
     };
 
     float getDelayInSamples() const noexcept;
-    float readDelay (const float* history, int length, float delay) const noexcept;
     void updateTargets();
 
     const juce::ValueTree defaultState = parameters.copyState();
@@ -68,7 +74,7 @@ private:
     SmoothedParameter drift { parameters.getRawParameterValue (driftId), {} };
     SmoothedParameter space { parameters.getRawParameterValue (spaceId), {} };
     SmoothedParameter bloom { parameters.getRawParameterValue (bloomId), {} };
-    SmoothedParameter hold { parameters.getRawParameterValue (holdId), {} };
+    SmoothedParameter doublerAmount { parameters.getRawParameterValue (doublerId), {} };
 
     struct ChannelState
     {
@@ -77,6 +83,21 @@ private:
         float slowEnvelope = 0.0f;
     };
 
+    struct StereoDoubler
+    {
+        void prepare (double sampleRate);
+        void reset();
+        void process (std::array<float, 2>& input, float amount) noexcept;
+
+        juce::AudioBuffer<float> history;
+        std::array<double, 2> phases {};
+        std::array<double, 2> steps {};
+        std::array<float, 2> baseDelays {};
+        float windowSamples = 0.0f;
+        int writePosition = 0;
+    };
+
+    StereoDoubler doubler;
     juce::AudioBuffer<float> delayBuffer;
     juce::Reverb reverb;
     std::array<ChannelState, 2> channelStates {};
@@ -88,7 +109,6 @@ private:
     float fastAttack = 0.0f;
     float slowAttack = 0.0f;
     float envelopeRelease = 0.0f;
-    float heldDelay = 1.0f;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DelayAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AfterimageAudioProcessor)
 };

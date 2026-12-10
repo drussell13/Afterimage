@@ -21,20 +21,20 @@ if ($LASTEXITCODE -ne 0 -or -not $msbuild) {
     throw 'MSBuild and the Visual Studio 2026 C++ build tools are required.'
 }
 
-$buildDirectory = Join-Path $PSScriptRoot 'Delay\Builds\VisualStudio2026'
-$solution = Join-Path $buildDirectory 'Delay.sln'
+$buildDirectory = Join-Path $PSScriptRoot 'Afterimage\Builds\VisualStudio2026'
+$solution = Join-Path $buildDirectory 'Afterimage.sln'
 & $msbuild $solution /p:Configuration=Release /p:Platform=x64 /m /nr:false /v:minimal
 if ($LASTEXITCODE -ne 0) {
     throw "Release build failed with exit code $LASTEXITCODE."
 }
 
-$bundle = Join-Path $buildDirectory 'x64\Release\VST3\Delay.vst3'
-$pluginBinary = Join-Path $bundle 'Contents\x86_64-win\Delay.vst3'
+$bundle = Join-Path $buildDirectory 'x64\Release\VST3\Afterimage.vst3'
+$pluginBinary = Join-Path $bundle 'Contents\x86_64-win\Afterimage.vst3'
 if (-not (Test-Path -LiteralPath $pluginBinary -PathType Leaf)) {
     throw "The VST3 binary was not found at '$pluginBinary'."
 }
 
-$installedBundle = Join-Path $Destination 'Delay.vst3'
+$installedBundle = Join-Path $Destination 'Afterimage.vst3'
 $installedContents = Join-Path $installedBundle 'Contents'
 try {
     New-Item -ItemType Directory -Path $installedContents -Force | Out-Null
